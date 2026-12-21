@@ -1,0 +1,5 @@
+#!/bin/sh
+# ---- DEMO second-stage payload fetched from the C2 ----
+# In a real EtherHiding chain the victim would eval() / exec() this.
+# Here it is inert: the victim only PRINTS it, never runs it.
+echo "[payload] hello from C2 -- this is where real malware would run commands"

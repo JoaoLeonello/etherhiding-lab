@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EtherHiding — lab de estudo</title>
+<meta name="claude:search" content="Explicador visual da técnica EtherHiding de malware: um diagrama mostra a máquina vítima lendo o endereço do servidor C2 de um smart contract na blockchain via eth_call gratuito, e outro mostra a rotação de C2 quando o atacante troca o endereço on-chain com uma transação. Página de estudo de um lab Docker local e controlado, com explicação do porquê e do como da rotação.">
+<style>
+  :root { color-scheme: light dark; --bg: #ffffff; --fg: #1a1a1a; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1a1a1a; --fg: #ededed; } }
+  body {
+    font: 16px/1.6 -apple-system, "Segoe UI", system-ui, sans-serif;
+    max-width: 920px; margin: 0 auto; padding: 32px 20px 80px;
+    background: var(--bg); color: var(--fg);
+  }
+  h1 { font-size: 1.7rem; margin: 0 0 .2em; }
+  h2 { font-size: 1.25rem; margin: 2.2em 0 .4em; border-bottom: 1px solid color-mix(in srgb, var(--fg) 18%, transparent); padding-bottom: .25em; }
+  .lede { color: color-mix(in srgb, var(--fg) 72%, transparent); margin-top: 0; }
+  figure { margin: 1.2em 0; }
+  figcaption { font-size: .9rem; color: color-mix(in srgb, var(--fg) 65%, transparent); margin-top: .5em; }
+  svg { max-width: 100%; height: auto; }
+  .accent { color: #e5484d; }
+  code { font: .85em ui-monospace, "SF Mono", Menlo, monospace; background: color-mix(in srgb, var(--fg) 10%, transparent); padding: .1em .35em; border-radius: 4px; }
+  .legend { font-size: .85rem; color: color-mix(in srgb, var(--fg) 65%, transparent); }
+  ul { padding-left: 1.2em; }
+  .box { border: 1px solid color-mix(in srgb, var(--fg) 20%, transparent); border-radius: 8px; padding: .8em 1em; margin: 1em 0; background: color-mix(in srgb, var(--fg) 4%, transparent); }
+</style>
+</head>
+<body>
+
+<h1>EtherHiding — o que está rolando no lab</h1>
+<p class="lede">Malware esconde o <em>endereço</em> do servidor de comando (C2) dentro de um smart contract. A vítima descobre pra onde ligar lendo a blockchain — e o atacante troca esse destino a qualquer momento, sem tocar na vítima.</p>
+
+<h2>1. Fluxo da conexão</h2>
+<figure>
+<svg viewBox="0 0 900 400" fill="currentColor" role="img" aria-label="Atacante publica o endereço C2 no contrato com uma transação assinada; a vítima lê esse endereço do contrato com um eth_call gratuito e sem transação, e então faz beacon HTTP direto no servidor C2.">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <polygon points="0,0 10,5 0,10" fill="currentColor"/>
+    </marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <polygon points="0,0 10,5 0,10" fill="#e5484d"/>
+    </marker>
+  </defs>
+
+  <!-- boxes -->
+  <rect x="40" y="40" width="180" height="70" rx="8" fill="none" stroke="#e5484d" stroke-width="1.5"/>
+  <text x="130" y="70" text-anchor="middle" fill="#e5484d" font-weight="600">Atacante</text>
+  <text x="130" y="90" text-anchor="middle" fill="#e5484d" font-size="12">publica/rotaciona o C2</text>
+
+  <rect x="350" y="150" width="230" height="120" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <text x="465" y="180" text-anchor="middle" font-weight="600">Blockchain (anvil)</text>
+  <text x="465" y="202" text-anchor="middle" font-size="12">Dropper contract</text>
+  <text x="465" y="232" text-anchor="middle" font-size="11.5" font-family="monospace">c2 = "http://c2:8080</text>
+  <text x="465" y="248" text-anchor="middle" font-size="11.5" font-family="monospace">/stage2"</text>
+
+  <rect x="40" y="300" width="180" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <text x="130" y="330" text-anchor="middle" font-weight="600">Vítima</text>
+  <text x="130" y="350" text-anchor="middle" font-size="12">máquina invadida</text>
+
+  <rect x="700" y="300" width="160" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <text x="780" y="330" text-anchor="middle" font-weight="600">C2 server</text>
+  <text x="780" y="350" text-anchor="middle" font-size="12">/stage2</text>
+
+  <!-- A: attacker -> contract (signed tx) -->
+  <line x1="220" y1="85" x2="352" y2="168" stroke="#e5484d" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="250" y="108" fill="#e5484d" font-size="12.5">deploy / setC2()</text>
+  <text x="250" y="124" fill="#e5484d" font-size="11">tx ASSINADA · custa gas</text>
+
+  <!-- B: victim <-> contract (eth_call) -->
+  <line x1="220" y1="320" x2="350" y2="245" stroke="currentColor" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="235" y="268" font-size="12.5">eth_call ⇄ retorna URL</text>
+  <text x="235" y="284" font-size="11">GRÁTIS · sem transação · sem rastro</text>
+
+  <!-- D: victim <-> C2 (beacon) -->
+  <line x1="220" y1="340" x2="700" y2="340" stroke="currentColor" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="460" y="332" text-anchor="middle" font-size="12.5">beacon HTTP (GET /stage2) ⇄ payload</text>
+</svg>
+<figcaption>A vítima nunca tem o endereço do C2 embutido. Ela pergunta à blockchain com um <code>eth_call</code> — leitura, sem transação, sem gas, sem bloco novo — e só então fala com o C2. <span class="accent">Vermelho</span> = o que exige transação assinada do atacante.</figcaption>
+</figure>
+
+<h2>2. Rotação de C2</h2>
+<figure>
+<svg viewBox="0 0 900 380" fill="currentColor" role="img" aria-label="O atacante envia uma transação setC2 trocando o endereço de C2-A para C2-B no contrato. A vítima, com o mesmo código de sempre, lê o novo endereço no próximo eth_call e passa a falar com C2-B; C2-A pode estar queimado ou apreendido.">
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <polygon points="0,0 10,5 0,10" fill="currentColor"/>
+    </marker>
+    <marker id="br" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <polygon points="0,0 10,5 0,10" fill="#e5484d"/>
+    </marker>
+  </defs>
+
+  <rect x="40" y="40" width="190" height="64" rx="8" fill="none" stroke="#e5484d" stroke-width="1.5"/>
+  <text x="135" y="68" text-anchor="middle" fill="#e5484d" font-weight="600">Atacante</text>
+  <text x="135" y="88" text-anchor="middle" fill="#e5484d" font-size="12">queimou o C2-A</text>
+
+  <rect x="340" y="150" width="240" height="110" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <text x="460" y="178" text-anchor="middle" font-weight="600">Dropper.c2</text>
+  <text x="460" y="210" text-anchor="middle" font-size="13" font-family="monospace" text-decoration="line-through" opacity="0.6">C2-A</text>
+  <text x="498" y="210" text-anchor="middle" font-size="14">→</text>
+  <text x="538" y="210" text-anchor="middle" font-size="13" font-family="monospace" fill="#e5484d" font-weight="600">C2-B</text>
+  <text x="460" y="240" text-anchor="middle" font-size="11" opacity="0.7">1 campo, reescrito on-chain</text>
+
+  <rect x="40" y="290" width="190" height="64" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <text x="135" y="318" text-anchor="middle" font-weight="600">Vítima</text>
+  <text x="135" y="338" text-anchor="middle" font-size="12">código inalterado</text>
+
+  <rect x="710" y="40" width="150" height="64" rx="8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="5 4" opacity="0.55"/>
+  <text x="785" y="68" text-anchor="middle" font-size="13" opacity="0.7" text-decoration="line-through">C2-A</text>
+  <text x="785" y="88" text-anchor="middle" font-size="11" opacity="0.6">apreendido / morto</text>
+
+  <rect x="710" y="290" width="150" height="64" rx="8" fill="none" stroke="#e5484d" stroke-width="1.5"/>
+  <text x="785" y="318" text-anchor="middle" fill="#e5484d" font-weight="600">C2-B</text>
+  <text x="785" y="338" text-anchor="middle" fill="#e5484d" font-size="11">novo destino</text>
+
+  <!-- attacker -> contract : setC2 -->
+  <line x1="230" y1="78" x2="342" y2="165" stroke="#e5484d" stroke-width="1.5" marker-end="url(#br)"/>
+  <text x="250" y="108" fill="#e5484d" font-size="12.5">setC2("C2-B")</text>
+  <text x="250" y="124" fill="#e5484d" font-size="11">1 tx assinada</text>
+
+  <!-- victim <-> contract : eth_call -->
+  <line x1="230" y1="312" x2="340" y2="235" stroke="currentColor" stroke-width="1.5" marker-start="url(#b)" marker-end="url(#b)"/>
+  <text x="245" y="262" font-size="12">eth_call (de novo)</text>
+  <text x="245" y="278" font-size="11" opacity="0.75">lê o valor atual</text>
+
+  <!-- victim -> C2-A : old, dead -->
+  <line x1="230" y1="300" x2="710" y2="80" stroke="currentColor" stroke-width="1.3" stroke-dasharray="5 4" opacity="0.5" marker-end="url(#b)"/>
+  <text x="470" y="178" text-anchor="middle" font-size="11.5" opacity="0.6">beacon antigo ✗</text>
+
+  <!-- victim -> C2-B : new -->
+  <line x1="230" y1="322" x2="710" y2="322" stroke="#e5484d" stroke-width="1.5" marker-end="url(#br)"/>
+  <text x="470" y="314" text-anchor="middle" fill="#e5484d" font-size="12.5">beacon novo ✓</text>
+</svg>
+<figcaption>Trocar de C2 custa uma transação só, no contrato. A vítima não recebe update, não é recompilada: no próximo <code>eth_call</code> ela já lê <code>C2-B</code> e migra sozinha. O <code>C2-A</code> pode ter sido apreendido — não importa, o ponteiro mudou.</figcaption>
+</figure>
+
+<h2>Pra que serve a rotação</h2>
+<div class="box">
+<p>É o que torna o EtherHiding difícil de derrubar. Num C2 tradicional, a defesa corta o domínio ou o IP e a botnet fica órfã, porque o endereço estava embutido no malware. Aqui o endereço mora na blockchain, então:</p>
+<ul>
+  <li><strong>Takedown não resolve.</strong> Apreender o servidor C2-A não mata nada — as vítimas não apontam pra ele por hardcode, apontam pro contrato. O atacante só reescreve o campo e todas migram pro C2-B.</li>
+  <li><strong>Resiliência (bulletproof).</strong> A blockchain não tem botão de "tira do ar". Pra sumir com o ponteiro, a defesa teria que censurar o contrato na rede inteira, o que não existe em cadeia pública.</li>
+  <li><strong>Um ponto de controle, N vítimas.</strong> Uma transação rotaciona toda a frota de uma vez, sem precisar alcançar cada máquina.</li>
+</ul>
+</div>
+
+<h2>Como funciona, mecanicamente</h2>
+<ul>
+  <li><strong>Escrita (atacante):</strong> <code>setC2("...")</code> é uma transação assinada com a chave do dono do contrato. Custa gas, vira um bloco, e é a <em>única</em> vez que o atacante aparece on-chain. Reescreve o campo <code>c2</code>.</li>
+  <li><strong>Leitura (vítima):</strong> <code>c2()</code> é um <code>eth_call</code> — consulta de leitura ao nó RPC. Não assina nada, não gasta gas, não gera transação nem bloco. Zero rastro on-chain do lado da vítima.</li>
+  <li><strong>Propagação:</strong> a vítima refaz o <code>eth_call</code> a cada beacon. Assim que o campo muda, o próximo ciclo já lê o valor novo. No lab é o loop em <code>victim/beacon.sh</code>.</li>
+  <li><strong>Disfarce:</strong> a vítima conversando com um nó de blockchain (Infura, nó público, etc.) parece tráfego legítimo de carteira/dApp, não acende alerta como um C2 cru acenderia.</li>
+</ul>
+<p class="legend">No lab: <code>cast send … setC2(string) "http://c2b:8080/stage2"</code> é a rotação (escrita); <code>cast call … "c2()(string)"</code> é a leitura grátis que a vítima faz. Mesma mecânica da BSC/Ethereum do post, só que numa chain local e isolada.</p>
+
+</body>
+</html>

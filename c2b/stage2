@@ -1,0 +1,3 @@
+#!/bin/sh
+# ---- DEMO payload from the SECOND (rotated) C2 ----
+echo "[payload] hello from C2-B -- attacker rotated here after C2-A was burned"
