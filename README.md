@@ -1,5 +1,7 @@
 # EtherHiding Lab
 
+![EtherHiding Lab](docs/banner.svg)
+
 A tiny, fully local lab that reproduces the *connection* part of **EtherHiding**: the malware technique where the address of a command-and-control (C2) server is stored inside a smart contract on a public blockchain instead of being hardcoded in the malware.
 
 It exists so I could watch the mechanism work: a victim resolving its C2 from the chain, and an attacker rotating that C2 with a single on-chain write while the victim keeps running untouched.

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="EtherHiding Lab: an attacker publishes and rotates a C2 server address inside an on-chain smart contract with signed transactions; a victim reads that address with a free eth_call and then beacons to the C2 server.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e141b"/>
+      <stop offset="1" stop-color="#0a0f15"/>
+    </linearGradient>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <polygon points="0,0 10,5 0,10" fill="#768390"/>
+    </marker>
+    <marker id="gb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <polygon points="0,0 10,5 0,10" fill="#768390"/>
+    </marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <polygon points="0,0 10,5 0,10" fill="#e5484d"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="498" rx="18" fill="url(#bg)" stroke="#232b34" stroke-width="1.5"/>
+
+  <!-- title -->
+  <text x="62" y="80" fill="#e6edf3" font-size="42" font-weight="700">EtherHiding Lab</text>
+  <text x="64" y="114" fill="#8b949e" font-size="19">On-chain C2 resolution &amp; rotation · local, isolated Docker study lab</text>
+  <line x1="62" y1="140" x2="1138" y2="140" stroke="#232b34" stroke-width="1"/>
+
+  <!-- Attacker -->
+  <rect x="70" y="192" width="238" height="74" rx="11" fill="#141b22" stroke="#e5484d" stroke-width="1.6"/>
+  <text x="90" y="222" fill="#e5484d" font-size="19" font-weight="700">Attacker</text>
+  <text x="90" y="246" fill="#b9a0a1" font-size="14">deploys &amp; rotates the C2</text>
+
+  <!-- Victim -->
+  <rect x="70" y="356" width="238" height="74" rx="11" fill="#141b22" stroke="#30363d" stroke-width="1.6"/>
+  <text x="90" y="386" fill="#e6edf3" font-size="19" font-weight="700">Victim</text>
+  <text x="90" y="410" fill="#8b949e" font-size="14">reads C2 from chain, beacons</text>
+
+  <!-- Blockchain -->
+  <rect x="470" y="256" width="286" height="118" rx="11" fill="#141b22" stroke="#30363d" stroke-width="1.6"/>
+  <text x="613" y="288" text-anchor="middle" fill="#e6edf3" font-size="19" font-weight="700">Blockchain (anvil)</text>
+  <text x="613" y="312" text-anchor="middle" fill="#8b949e" font-size="14">Dropper contract</text>
+  <text x="613" y="344" text-anchor="middle" fill="#7ee787" font-size="14.5" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace">c2 = "http://c2:8080/stage2"</text>
+
+  <!-- C2 -->
+  <rect x="930" y="356" width="200" height="74" rx="11" fill="#141b22" stroke="#30363d" stroke-width="1.6"/>
+  <text x="1030" y="386" text-anchor="middle" fill="#e6edf3" font-size="19" font-weight="700">C2 server</text>
+  <text x="1030" y="410" text-anchor="middle" fill="#8b949e" font-size="14">/stage2 payload</text>
+
+  <!-- Attacker -> Blockchain (signed tx) -->
+  <line x1="308" y1="224" x2="468" y2="292" stroke="#e5484d" stroke-width="1.8" marker-end="url(#r)"/>
+  <text x="322" y="196" fill="#e5484d" font-size="15" font-weight="600">deploy / setC2()</text>
+  <text x="322" y="216" fill="#e5676b" font-size="13">signed tx · costs gas</text>
+
+  <!-- Victim <-> Blockchain (eth_call) -->
+  <line x1="308" y1="388" x2="468" y2="344" stroke="#768390" stroke-width="1.8" marker-start="url(#g)" marker-end="url(#gb)"/>
+  <text x="322" y="300" fill="#adbac7" font-size="15" font-weight="600">eth_call ⇄ C2 URL</text>
+  <text x="322" y="320" fill="#768390" font-size="13">free · no transaction · no trace</text>
+
+  <!-- Victim -> C2 (beacon) -->
+  <line x1="308" y1="416" x2="928" y2="416" stroke="#768390" stroke-width="1.8" marker-start="url(#g)" marker-end="url(#gb)"/>
+  <text x="618" y="444" text-anchor="middle" fill="#adbac7" font-size="15" font-weight="600">beacon · GET /stage2 ⇄ payload</text>
+
+  <!-- legend -->
+  <rect x="978" y="196" width="14" height="14" rx="3" fill="#e5484d"/>
+  <text x="1000" y="208" fill="#768390" font-size="13.5">attacker's on-chain writes</text>
+</svg>
